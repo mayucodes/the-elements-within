@@ -4,6 +4,31 @@ import { saveCard } from "./card.mjs";
 const main = document.querySelector("main");
 const dialog = document.querySelector("dialog");
 const answers = [];
+let traveler = "";
+const companions = [
+  ["aang", "Quick, {name}! There’s another one rolling under that stall."],
+  ["katara", "You trained together for months. That has to sting."],
+  ["zuko", "I used to think I knew exactly what I’d do if I could go home."],
+  [
+    "aang",
+    "Think how far that package has travelled. We could take it the last little bit.",
+  ],
+  ["aang", "Come on, {name}. I know a shortcut. Well… I know a way down."],
+  ["zuko", "I know what it’s like to watch a stranger play you on stage."],
+  ["katara", "We’ve passed that rock twice. Everyone’s starting to notice."],
+  [
+    "iroh",
+    "A small table, two large tempers. How would you seat them, {name}?",
+  ],
+  ["katara", "Take your time. You only get to ask once."],
+  [
+    "aang",
+    "Leave a little room at the bottom, {name}. We all want to sign it.",
+  ],
+];
+function portrait(person) {
+  return `<img class="portrait ${person}" src="assets/${person}.webp" alt="${capitalize(person)}">`;
+}
 const names = Object.keys(elements);
 const capitalize = (s) => s[0].toUpperCase() + s.slice(1);
 const number = (n) => String(n).padStart(2, "0");
@@ -23,8 +48,9 @@ document.querySelector("#about").onclick = () =>
   );
 document.querySelector("#art").onclick = () =>
   info(
-    "The four prints",
+    "Artwork credits",
     `
+<p>Series stills from Avatar Legends (<a href="https://commons.wikimedia.org/wiki/File:Aang_-_end.png">Aang</a>, <a href="https://commons.wikimedia.org/wiki/File:Zuko,_ATLA.png">Zuko</a>) and Avatar: The Last Airbender (<a href="https://commons.wikimedia.org/wiki/File:Katara_character.png">Katara</a>, <a href="https://commons.wikimedia.org/wiki/File:Iroh_white_lotus.png">Iroh</a>), via Wikimedia Commons. Resized, framed and converted to WebP under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Dialogue is original fan writing.</p>
 <p>Katsushika Hokusai’s <em>Thirty-six Views of Mount Fuji</em>, shown in detail. View the public domain prints on Wikimedia Commons.</p>
 ${["The Great Wave off Kanagawa", "Lake Hakone", "Fine Wind, Clear Morning", "Asakusa Honganji Temple"].map((title, i) => `<p><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:${["The_Great_Wave_off_Kanagawa", "The_lake_of_Hakone_in_the_Segami_province", "Red_Fuji_southern_wind_clear_morning", "Asakusa_Honganji_temple_in_th_Eastern_capital"][i]}.jpg">${title}</a></p>`).join("")}
 <p>Icons by <a href="assets/lucide-license.txt" target="_blank" rel="noopener">Lucide</a></p>`,
@@ -47,17 +73,27 @@ function home() {
     "home",
     `
  <section>
- <div class="label">A Four Nations personality quiz</div>
+ <div class="label">Avatar: The Last Airbender</div>
  <h1>The Elements<br><em>Within</em></h1>
- <p>Which element would you bend? Follow your instincts through ten moments across the Four Nations.</p>
+ <p>There’s one more spot on Appa’s saddle. Join the crew and find out which element you’d bend.</p>
+ <form id="journey"><input id="traveler" maxlength="24" autocomplete="off" aria-label="Your name (optional)" placeholder="Your name (optional)">
  <button class="primary">Begin your journey <span>→</span></button>
- <small>10 questions &nbsp; · &nbsp; About 3 minutes</small>
- </section>
+ </form><small>10 questions &nbsp; · &nbsp; About 3 minutes</small>
  <div class="gallery" aria-label="Explore each element">
- ${names.map((key) => `<button class="scroll ${key}" data-key="${key}"><span class="panel">${print(key)}</span>${capitalize(key)}</button>`).join("")}
- </div>`,
+ ${names.map((key) => `<button class="scroll ${key}" data-key="${key}"><img alt="" src="assets/${key}.svg">${capitalize(key)}</button>`).join("")}
+ </div>
+ </section>
+ <aside class="cast" aria-label="Your travelling companions">
+ ${["aang", "katara", "zuko"].map((person) => `<div>${portrait(person)}</div>`).join("")}
+ </aside>`,
   );
-  main.querySelector(".primary").onclick = () => question(0);
+  const input = main.querySelector("#traveler");
+  input.value = traveler;
+  main.querySelector("#journey").onsubmit = (event) => {
+    event.preventDefault();
+    traveler = input.value.trim();
+    question(0);
+  };
   for (const button of main.querySelectorAll(".scroll")) {
     const key = button.dataset.key;
     const data = elements[key];
@@ -72,13 +108,14 @@ function home() {
 function question(index) {
   const [place, prompt, options] = scenes[index];
   const step = index + 1;
+  const [person, line] = companions[index];
   show(
     "question",
     `
  <section>
  <div class="row"><button id="back">← Back</button><span class="label">Question ${number(step)} / ${scenes.length}</span></div>
  <progress value="${step}" max="${scenes.length}" aria-label="Quiz progress"></progress>
- <div class="label">${place}</div>
+ <aside class="conversation">${portrait(person)}<div><div class="label">${capitalize(person)} · ${place}</div><blockquote></blockquote></div></aside>
  <h1>${prompt}</h1>
  ${Object.entries(options)
    .map(
@@ -88,6 +125,10 @@ function question(index) {
    .join("")}
  </section>`,
   );
+  main.querySelector("blockquote").textContent =
+    "“" +
+    line.replace(", {name}", () => (traveler ? ", " + traveler : "")) +
+    "”";
   main.querySelector("#back").onclick = () =>
     index ? question(index - 1) : home();
   for (const choice of main.querySelectorAll(".choice")) {

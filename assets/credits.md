@@ -8,3 +8,11 @@ The four prints are by Katsushika Hokusai, from the public domain series *Thirty
 - [air](https://commons.wikimedia.org/wiki/File:Asakusa_Honganji_temple_in_th_Eastern_capital.jpg)
 
 Line icons come from [Lucide](https://lucide.dev/). See [license](lucide-license.txt).
+
+## Series stills
+
+All four static portraits are [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), resized and converted to WebP with CSS framing.
+
+- Avatar Legends, [source video](https://www.youtube.com/watch?v=f5b68Ar-Mlc) · [Aang](https://commons.wikimedia.org/wiki/File:Aang_-_end.png) and [Zuko](https://commons.wikimedia.org/wiki/File:Zuko,_ATLA.png)
+- Avatar: The Last Airbender, [source video](https://www.youtube.com/watch?v=at-7dHA7HvA) · [Katara](https://commons.wikimedia.org/wiki/File:Katara_character.png)
+- Avatar: The Last Airbender, [source video](https://www.youtube.com/watch?v=v2e8klIhpFs) · [Iroh](https://commons.wikimedia.org/wiki/File:Iroh_white_lotus.png)
