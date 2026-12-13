@@ -1,3 +1,4 @@
+import { cast, companions, notes } from "./cast.mjs";
 import { elements, scenes, rank } from "./quiz.mjs";
 import { saveCard } from "./card.mjs";
 
@@ -5,29 +6,12 @@ const main = document.querySelector("main");
 const dialog = document.querySelector("dialog");
 const answers = [];
 let traveler = "";
-const companions = [
-  ["aang", "Quick, {name}! There’s another one rolling under that stall."],
-  ["katara", "You trained together for months. That has to sting."],
-  ["zuko", "I used to think I knew exactly what I’d do if I could go home."],
-  [
-    "aang",
-    "Think how far that package has travelled. We could take it the last little bit.",
-  ],
-  ["aang", "Come on, {name}. I know a shortcut. Well… I know a way down."],
-  ["zuko", "I know what it’s like to watch a stranger play you on stage."],
-  ["katara", "We’ve passed that rock twice. Everyone’s starting to notice."],
-  [
-    "iroh",
-    "A small table, two large tempers. How would you seat them, {name}?",
-  ],
-  ["katara", "Take your time. You only get to ask once."],
-  [
-    "aang",
-    "Leave a little room at the bottom, {name}. We all want to sign it.",
-  ],
-];
-function portrait(person) {
-  return `<img class="portrait ${person}" src="assets/${person}.webp" alt="${capitalize(person)}">`;
+function portrait(person, gallery = false) {
+  const source =
+    gallery || !["aang", "katara", "zuko", "iroh"].includes(person)
+      ? "cast/"
+      : "";
+  return `<img class="portrait ${person}" src="assets/${source}${person}.webp" alt="${gallery ? "" : cast[person][0]}">`;
 }
 const names = Object.keys(elements);
 const capitalize = (s) => s[0].toUpperCase() + s.slice(1);
@@ -50,6 +34,7 @@ document.querySelector("#art").onclick = () =>
   info(
     "Artwork credits",
     `
+<p>Character guide thumbnails from <a href="https://www.avatarstudiosofficial.com/characters/" target="_blank" rel="noopener">Avatar Studios</a> © Nickelodeon. These portraits are separate from the Creative Commons stills below.</p>
 <p>Series stills from Avatar Legends (<a href="https://commons.wikimedia.org/wiki/File:Aang_-_end.png">Aang</a>, <a href="https://commons.wikimedia.org/wiki/File:Zuko,_ATLA.png">Zuko</a>) and Avatar: The Last Airbender (<a href="https://commons.wikimedia.org/wiki/File:Katara_character.png">Katara</a>, <a href="https://commons.wikimedia.org/wiki/File:Iroh_white_lotus.png">Iroh</a>), via Wikimedia Commons. Resized, framed and converted to WebP under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Dialogue is original fan writing.</p>
 <p>Katsushika Hokusai’s <em>Thirty-six Views of Mount Fuji</em>, shown in detail. View the public domain prints on Wikimedia Commons.</p>
 ${["The Great Wave off Kanagawa", "Lake Hakone", "Fine Wind, Clear Morning", "Asakusa Honganji Temple"].map((title, i) => `<p><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:${["The_Great_Wave_off_Kanagawa", "The_lake_of_Hakone_in_the_Segami_province", "Red_Fuji_southern_wind_clear_morning", "Asakusa_Honganji_temple_in_th_Eastern_capital"][i]}.jpg">${title}</a></p>`).join("")}
@@ -84,9 +69,23 @@ function home() {
  </div>
  </section>
  <aside class="cast" aria-label="Your travelling companions">
- ${["aang", "katara", "zuko"].map((person) => `<div>${portrait(person)}</div>`).join("")}
+ ${Object.entries(cast)
+   .map(
+     ([id, [name]]) =>
+       `<button data-person="${id}" aria-haspopup="dialog">${portrait(id, true)}<span>${name}</span></button>`,
+   )
+   .join("")}
  </aside>`,
   );
+  for (const button of main.querySelectorAll("[data-person]")) {
+    const person = button.dataset.person;
+    const [name, description] = cast[person];
+    button.onclick = () =>
+      info(
+        name,
+        `<div class="profile">${portrait(person, true)}</div><p>${description}</p>`,
+      );
+  }
   const input = main.querySelector("#traveler");
   input.value = traveler;
   main.querySelector("#journey").onsubmit = (event) => {
@@ -115,7 +114,7 @@ function question(index) {
  <section>
  <div class="row"><button id="back">← Back</button><span class="label">Question ${number(step)} / ${scenes.length}</span></div>
  <progress value="${step}" max="${scenes.length}" aria-label="Quiz progress"></progress>
- <aside class="conversation">${portrait(person)}<div><div class="label">${capitalize(person)} · ${place}</div><blockquote></blockquote></div></aside>
+ <aside class="conversation">${portrait(person)}<div><div class="label">${cast[person][0]} · ${place}</div><blockquote></blockquote></div></aside>
  <h1>${prompt}</h1>
  ${Object.entries(options)
    .map(
@@ -125,10 +124,14 @@ function question(index) {
    .join("")}
  </section>`,
   );
-  main.querySelector("blockquote").textContent =
-    "“" +
-    line.replace(", {name}", () => (traveler ? ", " + traveler : "")) +
-    "”";
+  const text = line.replace(", {name}", () =>
+    traveler ? ", " + traveler : "",
+  );
+  main.querySelector("blockquote").textContent = ["appa", "momo"].includes(
+    person,
+  )
+    ? text
+    : `“${text}”`;
   main.querySelector("#back").onclick = () =>
     index ? question(index - 1) : home();
   for (const choice of main.querySelectorAll(".choice")) {
@@ -145,6 +148,7 @@ function result() {
   const scores = rank(answers);
   const [first, second] = scores;
   const key = first.key;
+  const [mentor, note] = notes[key];
   const data = elements[key];
   const companion = second.count ? capitalize(second.key) : "";
   show(
@@ -156,6 +160,7 @@ function result() {
  <h1>${capitalize(key)}<em>bender</em></h1>
  <p>${data.story}</p>
  ${companion ? `<p><strong>${first.count === second.count ? "Tied with" : "Secondary element ·"} ${companion}.</strong> ${elements[second.key].influence}</p>` : ""}
+ <aside class="conversation farewell">${portrait(mentor)}<div><div class="label">A note from ${cast[mentor][0]}</div><blockquote>“${note}”</blockquote></div></aside>
  <details><summary>Your balance &amp; practice</summary>
  ${scores.map(({ key, count }) => `<div class="score ${key}">${capitalize(key)}<meter min="0" max="${scenes.length}" value="${count}" aria-label="${key} choices"></meter>${(count * 100) / scenes.length}%</div>`).join("")}
  <p>${data.snag} ${data.practice}</p></details>
@@ -180,6 +185,7 @@ function result() {
         data,
         companion,
         first.count === second.count,
+        cast[mentor][0],
       );
     } catch {
       status.textContent =

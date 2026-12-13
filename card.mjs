@@ -1,5 +1,12 @@
 // Render at a fixed size so the saved print looks the same on small screens.
-export async function saveCard(image, element, profile, secondary, tied) {
+export async function saveCard(
+  image,
+  element,
+  profile,
+  secondary,
+  tied,
+  mentor,
+) {
   await image.decode();
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
@@ -30,7 +37,8 @@ export async function saveCard(image, element, profile, secondary, tied) {
     1140,
   );
   ctx.font = "25px sans-serif";
-  ctx.fillText("THE ELEMENTS WITHIN", 540, 1260);
+  ctx.fillText("Training with " + mentor, 540, 1208);
+  ctx.fillText("THE ELEMENTS WITHIN", 540, 1270);
   const file = await new Promise((resolve) => canvas.toBlob(resolve));
   const link = document.createElement("a");
   link.download = element + "bender.png";

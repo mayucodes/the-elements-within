@@ -256,23 +256,51 @@ small {
 }
 .cast {
   display: grid;
-  grid-template-columns: 52% 1fr;
-  grid-template-rows: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
   gap: 7px;
   width: 100%;
   aspect-ratio: 1.12;
   transform: rotate(-2deg);
   filter: drop-shadow(3px 8px 0 #6e4b2626);
 }
-.cast div {
-  min-height: 0;
-  min-width: 0;
+.cast button {
+  position: relative;
   overflow: hidden;
-  border: 4px solid var(--ink);
-  background: #8cbcd6;
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid var(--ink);
+  color: var(--paper);
 }
-.cast div:first-child {
-  grid-row: span 2;
+.cast button span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 24px 0 7px;
+  background: linear-gradient(transparent, #111b26e6);
+  font-size: clamp(14px, 1.4vw, 22px);
+  line-height: 1;
+}
+.cast button:hover span,
+.cast button:focus-visible span {
+  text-decoration: underline;
+}
+.cast button:focus-visible {
+  outline-offset: -5px;
+  outline-color: white;
+}
+.profile {
+  aspect-ratio: 2.13;
+}
+.cast .portrait,
+.profile .portrait {
+  object-position: center;
+}
+.farewell blockquote {
+  font-size: 1rem;
+}
+.farewell img.portrait {
+  width: 76px;
+  height: 76px;
 }
 .portrait {
   display: block;
@@ -469,7 +497,11 @@ h2 {
   .cast {
     grid-row: 1;
     width: min(100%, 520px);
-    aspect-ratio: 1.7;
+    aspect-ratio: 1.35;
+  }
+  .cast button span {
+    font-size: 14px;
+    padding: 12px 0 4px;
   }
   .gallery,
   #journey {
