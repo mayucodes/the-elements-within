@@ -1,0 +1,152 @@
+import { elements, scenes, rank } from "./quiz.mjs";
+import { saveCard } from "./card.mjs";
+
+const main = document.querySelector("main");
+const dialog = document.querySelector("dialog");
+const answers = [];
+const names = Object.keys(elements);
+const capitalize = (s) => s[0].toUpperCase() + s.slice(1);
+const number = (n) => String(n).padStart(2, "0");
+
+function info(title, body) {
+  dialog.querySelector("article").innerHTML =
+    '<h2 id="title">' + title + "</h2>" + body;
+  dialog.showModal();
+}
+document.querySelector("#about").onclick = () =>
+  info(
+    "About the quiz",
+    `
+<p>Imagine you’re travelling through the Four Nations. Choose what you’d actually do, even if it makes for a messy story.</p>
+<p>Each answer counts once toward Water, Earth, Fire or Air. If two elements tie, your most recent choice between them leads. You can go back and change any answer.</p>
+<p>This unofficial fan project is just for fun. Your answers stay in this tab and disappear on refresh.</p>`,
+  );
+document.querySelector("#art").onclick = () =>
+  info(
+    "The four prints",
+    `
+<p>Katsushika Hokusai’s <em>Thirty-six Views of Mount Fuji</em>, shown in detail. View the public domain prints on Wikimedia Commons.</p>
+${["The Great Wave off Kanagawa", "Lake Hakone", "Fine Wind, Clear Morning", "Asakusa Honganji Temple"].map((title, i) => `<p><a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:${["The_Great_Wave_off_Kanagawa", "The_lake_of_Hakone_in_the_Segami_province", "Red_Fuji_southern_wind_clear_morning", "Asakusa_Honganji_temple_in_th_Eastern_capital"][i]}.jpg">${title}</a></p>`).join("")}
+<p>Icons by <a href="assets/lucide-license.txt" target="_blank" rel="noopener">Lucide</a></p>`,
+  );
+
+function show(view, html) {
+  main.className = view;
+  main.innerHTML = html;
+  const heading = main.querySelector("h1");
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function print(key) {
+  return `<img class="woodcut" src="assets/${key}.webp" alt=""><span class="badge"><img src="assets/${key}.svg" alt=""></span>`;
+}
+function home() {
+  show(
+    "home",
+    `
+ <section>
+ <div class="label">A Four Nations personality quiz</div>
+ <h1>The Elements<br><em>Within</em></h1>
+ <p>Which element would you bend? Follow your instincts through ten moments across the Four Nations.</p>
+ <button class="primary">Begin your journey <span>→</span></button>
+ <small>10 questions &nbsp; · &nbsp; About 3 minutes</small>
+ </section>
+ <div class="gallery" aria-label="Explore each element">
+ ${names.map((key) => `<button class="scroll ${key}" data-key="${key}"><span class="panel">${print(key)}</span>${capitalize(key)}</button>`).join("")}
+ </div>`,
+  );
+  main.querySelector(".primary").onclick = () => question(0);
+  for (const button of main.querySelectorAll(".scroll")) {
+    const key = button.dataset.key;
+    const data = elements[key];
+    button.onclick = () =>
+      info(
+        capitalize(key),
+        `<div class="label">${data.nation}</div><p>${data.story}</p><em>${data.gift}</em>`,
+      );
+  }
+}
+
+function question(index) {
+  const [place, prompt, options] = scenes[index];
+  const step = index + 1;
+  show(
+    "question",
+    `
+ <section>
+ <div class="row"><button id="back">← Back</button><span class="label">Question ${number(step)} / ${scenes.length}</span></div>
+ <progress value="${step}" max="${scenes.length}" aria-label="Quiz progress"></progress>
+ <div class="label">${place}</div>
+ <h1>${prompt}</h1>
+ ${Object.entries(options)
+   .map(
+     ([key, text], i) => `
+ <button class="choice" data-key="${key}" aria-pressed="${answers[index] === key}"><b>${"ABCD"[i]}</b>${text}</button>`,
+   )
+   .join("")}
+ </section>`,
+  );
+  main.querySelector("#back").onclick = () =>
+    index ? question(index - 1) : home();
+  for (const choice of main.querySelectorAll(".choice")) {
+    choice.onclick = (event) => {
+      if (event.detail > 1) return;
+      answers[index] = choice.dataset.key;
+      if (step === scenes.length) result();
+      else question(step);
+    };
+  }
+}
+
+function result() {
+  const scores = rank(answers);
+  const [first, second] = scores;
+  const key = first.key;
+  const data = elements[key];
+  const companion = second.count ? capitalize(second.key) : "";
+  show(
+    "result " + key,
+    `
+ <aside class="panel">${print(key)}</aside>
+ <section>
+ <div class="label">${data.nation} · ${data.gift}</div>
+ <h1>${capitalize(key)}<em>bender</em></h1>
+ <p>${data.story}</p>
+ ${companion ? `<p><strong>${first.count === second.count ? "Tied with" : "Secondary element ·"} ${companion}.</strong> ${elements[second.key].influence}</p>` : ""}
+ <details><summary>Your balance &amp; practice</summary>
+ ${scores.map(({ key, count }) => `<div class="score ${key}">${capitalize(key)}<meter min="0" max="${scenes.length}" value="${count}" aria-label="${key} choices"></meter>${(count * 100) / scenes.length}%</div>`).join("")}
+ <p>${data.snag} ${data.practice}</p></details>
+ <button class="primary">Save result card</button>
+ <p role="status"></p>
+ <div class="row"><button id="back">← Review answers</button><button id="reset">Start over</button></div>
+ </section>`,
+  );
+  main.querySelector("#back").onclick = () => question(scenes.length - 1);
+  main.querySelector("#reset").onclick = () => {
+    answers.length = 0;
+    home();
+  };
+  const save = main.querySelector(".primary");
+  const status = main.querySelector("[role=status]");
+  save.onclick = async () => {
+    save.disabled = true;
+    try {
+      await saveCard(
+        main.querySelector(".woodcut"),
+        capitalize(key),
+        data,
+        companion,
+        first.count === second.count,
+      );
+    } catch {
+      status.textContent =
+        "Couldn’t save this card. Please try again after the print loads.";
+    } finally {
+      save.disabled = false;
+    }
+  };
+}
+
+home();
