@@ -1,6 +1,6 @@
 import { cast, companions, notes } from "./cast.mjs";
 import { elements, scenes, rank } from "./quiz.mjs";
-import { saveCard } from "./card.mjs";
+import { saveCard } from "./card.mjs?v=cast9";
 
 const main = document.querySelector("main");
 const dialog = document.querySelector("dialog");
